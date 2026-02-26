@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+model User {
+  id          String     @id @default(cuid())
+  supabaseId  String     @unique
+  email       String     @unique
+  name        String?
+  bio         String?    @db.Text
+  avatarUrl   String?
+  role        Role       @default(USER)
+  solutions   Solution[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  slug      String    @unique
+  problems  Problem[]
+  createdAt DateTime  @default(now())
+}
+
+model Tag {
+  id        String       @id @default(cuid())
+  name      String       @unique
+  slug      String       @unique
+  problems  ProblemTag[]
+  createdAt DateTime     @default(now())
+}
+
+model Problem {
+  id          String       @id @default(cuid())
+  title       String
+  slug        String       @unique
+  difficulty  Difficulty   @default(EASY)
+  description String       @db.Text
+  constraints String?      @db.Text
+  hints       String?      @db.Text
+  boilerplate Json?
+  testCases   Json?
+  categoryId  String?
+  category    Category?    @relation(fields: [categoryId], references: [id])
+  tags        ProblemTag[]
+  solutions   Solution[]
+  companyTags String[]
+  isPublished Boolean      @default(false)
+  viewCount   Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model ProblemTag {
+  problem   Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  problemId String
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  tagId     String
+
+  @@id([problemId, tagId])
+}
+
+model Solution {
+  id        String   @id @default(cuid())
+  problemId String
+  userId    String
+  code      String   @db.Text
+  language  String
+  status    String   @default("DRAFT")
+  passed    Boolean  @default(false)
+  problem   Problem  @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attempts  Attempt[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Attempt {
+  id         String   @id @default(cuid())
+  solutionId String
+  result     String
+  output     String?  @db.Text
+  time       Float?
+  memory     Float?
+  solution   Solution @relation(fields: [solutionId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+}
